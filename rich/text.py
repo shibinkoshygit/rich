@@ -467,18 +467,9 @@ class Text(JupyterMixin):
             start (int): Start offset (negative indexing is supported). Defaults to 0.
             end (Optional[int], optional): End offset (negative indexing is supported), or None for end of text. Defaults to None.
         """
-        if style:
-            length = len(self)
-            if start < 0:
-                start = length + start
-            if end is None:
-                end = length
-            if end < 0:
-                end = length + end
-            if start >= length or end <= start:
-                # Span not in text or not valid
-                return
-            self._spans.append(Span(start, min(length, end), style))
+        span = self._make_style_span(style, start, end)
+        if span is not None:
+            self._spans.append(span)
 
     def stylize_before(
         self,
@@ -493,18 +484,25 @@ class Text(JupyterMixin):
             start (int): Start offset (negative indexing is supported). Defaults to 0.
             end (Optional[int], optional): End offset (negative indexing is supported), or None for end of text. Defaults to None.
         """
-        if style:
-            length = len(self)
-            if start < 0:
-                start = length + start
-            if end is None:
-                end = length
-            if end < 0:
-                end = length + end
-            if start >= length or end <= start:
-                # Span not in text or not valid
-                return
-            self._spans.insert(0, Span(start, min(length, end), style))
+        span = self._make_style_span(style, start, end)
+        if span is not None:
+            self._spans.insert(0, span)
+
+    def _make_style_span(
+        self, style: Union[str, Style], start: int, end: Optional[int]
+    ) -> Optional[Span]:
+        if not style:
+            return None
+        length = len(self)
+        if start < 0:
+            start += length
+        if end is None:
+            end = length
+        elif end < 0:
+            end += length
+        if start >= length or end <= start:
+            return None
+        return Span(start, min(length, end), style)
 
     def apply_meta(
         self, meta: Dict[str, Any], start: int = 0, end: Optional[int] = None
